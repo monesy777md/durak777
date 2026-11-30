@@ -11,7 +11,8 @@ import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import org.opencv.android.OpenCVLoader
 import org.opencv.android.Utils
-import org.opencv.core.*
+import org.opencv.core.Core
+import org.opencv.core.Mat
 import org.opencv.imgproc.Imgproc
 import java.io.File
 import java.io.FileOutputStream
@@ -43,25 +44,33 @@ class CardVisionEngine(private val context: Context) {
         try {
             val assetList = context.assets.list("templates") ?: emptyArray()
             for (fileName in assetList) {
-                if (!fileName.endsWith(".png")) continue
-                val base = fileName.removeSuffix(".png")
-                val card = Card.FULL_36_DECK.find { it.assetKey == base } ?: continue
-                context.assets.open("templates/$fileName").use { stream ->
-                    val bmp = BitmapFactory.decodeStream(stream) ?: continue
-                    templates[card] = bitmapToGrayMat(bmp)
-                    bmp.recycle()
+                if (fileName.endsWith(".png")) {
+                    val base = fileName.removeSuffix(".png")
+                    val card = Card.FULL_36_DECK.find { it.assetKey == base }
+                    if (card != null) {
+                        context.assets.open("templates/$fileName").use { stream ->
+                            val bmp = BitmapFactory.decodeStream(stream)
+                            if (bmp != null) {
+                                templates[card] = bitmapToGrayMat(bmp)
+                                bmp.recycle()
+                            }
+                        }
+                    }
                 }
             }
-        } catch (_: Exception) {}
+        } catch (_: Exception) {
+        }
 
         val dir = File(context.filesDir, "card_templates")
         if (dir.exists()) {
             for (card in Card.FULL_36_DECK) {
                 val f = File(dir, "${card.assetKey}.png")
                 if (f.exists()) {
-                    val bmp = BitmapFactory.decodeFile(f.absolutePath) ?: continue
-                    templates[card] = bitmapToGrayMat(bmp)
-                    bmp.recycle()
+                    val bmp = BitmapFactory.decodeFile(f.absolutePath)
+                    if (bmp != null) {
+                        templates[card] = bitmapToGrayMat(bmp)
+                        bmp.recycle()
+                    }
                 }
             }
         }
@@ -96,7 +105,7 @@ class CardVisionEngine(private val context: Context) {
         val handCards = detectCardsInZone(screen, handRoi, maxCards = 18)
 
         val trump = trumpCards.firstOrNull()
-        val sig = "${trump?.label}|${handCards.sorted().joinToString(",")}|${tableCards.sorted().joinToString(",")}"
+        val sig = "${trump?.label}|${handCards.sorted().joinToString(",")}\vert{}${tableCards.sorted().joinToString(",")}"
         if (sig == lastSignature) {
             stableCounter++
         } else {
@@ -142,16 +151,20 @@ class CardVisionEngine(private val context: Context) {
                 for (line in block.lines) {
                     for (el in line.elements) {
                         val raw = el.text.uppercase().trim()
-                        val box = el.boundingBox ?: continue
-                        val rank = parseRankToken(raw) ?: continue
-
-                        val suit = classifySuitBelowRank(scaled, box) ?: continue
-                        detected.add(box.left to Card(rank, suit))
+                        val box = el.boundingBox
+                        val rank = parseRankToken(raw)
+                        if (box != null && rank != null) {
+                            val suit = classifySuitBelowRank(scaled, box)
+                            if (suit != null) {
+                                detected.add(box.left to Card(rank, suit))
+                            }
+                        }
                     }
                 }
             }
             scaled.recycle()
-        } catch (_: Exception) {}
+        } catch (_: Exception) {
+        }
 
         return detected
             .sortedBy { it.first }
@@ -237,14 +250,15 @@ class CardVisionEngine(private val context: Context) {
         val matches = mutableListOf<Triple<Int, Float, Card>>()
 
         for ((card, tpl) in templates) {
-            if (tpl.cols() >= zoneGray.cols() || tpl.rows() >= zoneGray.rows()) continue
-            val res = Mat()
-            Imgproc.matchTemplate(zoneGray, tpl, res, Imgproc.TM_CCOEFF_NORMED)
-            val mm = Core.minMaxLoc(res)
-            if (mm.maxVal >= 0.78) {
-                matches.add(Triple(mm.maxLoc.x.toInt(), mm.maxVal.toFloat(), card))
+            if (tpl.cols() < zoneGray.cols() && tpl.rows() < zoneGray.rows()) {
+                val res = Mat()
+                Imgproc.matchTemplate(zoneGray, tpl, res, Imgproc.TM_CCOEFF_NORMED)
+                val mm = Core.minMaxLoc(res)
+                if (mm.maxVal >= 0.78) {
+                    matches.add(Triple(mm.maxLoc.x.toInt(), mm.maxVal.toFloat(), card))
+                }
+                res.release()
             }
-            res.release()
         }
         zoneGray.release()
 
