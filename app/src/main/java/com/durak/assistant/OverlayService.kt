@@ -25,10 +25,27 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -45,7 +62,12 @@ import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
-import kotlinx.coroutines.*
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 class OverlayService : LifecycleService(), SavedStateRegistryOwner {
@@ -120,7 +142,7 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner {
 
         val notification = NotificationCompat.Builder(this, channelId)
             .setContentTitle("Durak Assistant activ")
-            .setContentText("Citire automată cărți")
+            .setContentText("Citire automata carti")
             .setSmallIcon(android.R.drawable.ic_menu_view)
             .build()
 
@@ -225,7 +247,7 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner {
                             stateTracker.knownOpponentCards.joinToString(" ") { c -> c.label }
                         }
                         recommendationText = rec.bestMove?.toString()
-                            ?: if (stateTracker.myHand.isEmpty()) "Caut cărțile..." else "Aștept rândul..."
+                            ?: if (stateTracker.myHand.isEmpty()) "Caut cartile..." else "Astept randul..."
                         val exactSuffix = if (rec.isExactEndgame) " EXACT" else ""
                         winProbText = "${rec.winProbability.roundToInt()}%$exactSuffix"
                     }
@@ -288,7 +310,7 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner {
         try {
             wm.addView(hudView, params)
         } catch (e: Exception) {
-            Toast.makeText(this, "Activează permisiunea Overlay / Accessibility!", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Activeaza permisiunea Overlay / Accessibility!", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -309,7 +331,7 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(trumpText, color = Color(0xFFFACC15), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     Spacer(Modifier.width(8.dp))
-                    Text("Rămase: $unknownCount", color = Color(0xFFCBD5E1), fontSize = 11.sp)
+                    Text("Ramase: $unknownCount", color = Color(0xFFCBD5E1), fontSize = 11.sp)
                     Spacer(Modifier.width(8.dp))
                     Text(winProbText, color = Color(0xFF4ADE80), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }
@@ -329,7 +351,7 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner {
                     modifier = Modifier.padding(top = 5.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    HudMiniButton(if (isPaused) "Play" else "Pauză") { isPaused = !isPaused }
+                    HudMiniButton(if (isPaused) "Play" else "Pauza") { isPaused = !isPaused }
                     HudMiniButton("Reset") {
                         stateTracker.reset()
                         recommendationText = "Resetat"
@@ -374,8 +396,8 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner {
                         val sw = constraints.maxWidth.toFloat()
                         val sh = constraints.maxHeight.toFloat()
                         DraggableZone("ATU", trumpRoi, Color.Yellow, sw, sh) { trumpRoi = it }
-                        DraggableZone("MASĂ", tableRoi, Color.Cyan, sw, sh) { tableRoi = it }
-                        DraggableZone("MÂNA MEA", handRoi, Color.Green, sw, sh) { handRoi = it }
+                        DraggableZone("MASA", tableRoi, Color.Cyan, sw, sh) { tableRoi = it }
+                        DraggableZone("MANA MEA", handRoi, Color.Green, sw, sh) { handRoi = it }
                     }
                 }
             }
