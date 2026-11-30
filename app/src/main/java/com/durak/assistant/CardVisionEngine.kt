@@ -105,7 +105,7 @@ class CardVisionEngine(private val context: Context) {
         val handCards = detectCardsInZone(screen, handRoi, maxCards = 18)
 
         val trump = trumpCards.firstOrNull()
-        val sig = "${trump?.label}|${handCards.sorted().joinToString(",")}\vert{}${tableCards.sorted().joinToString(",")}"
+        val sig = "${trump?.label}|${handCards.sorted().joinToString(",")}|${tableCards.sorted().joinToString(",")}"
         if (sig == lastSignature) {
             stableCounter++
         } else {
@@ -181,10 +181,10 @@ class CardVisionEngine(private val context: Context) {
             clean.startsWith("7") -> Rank.SEVEN
             clean.startsWith("8") -> Rank.EIGHT
             clean.startsWith("9") -> Rank.NINE
-            clean.startsWith("J") || clean.startsWith("В") -> Rank.JACK
-            clean.startsWith("Q") || clean.startsWith("Д") -> Rank.QUEEN
-            clean.startsWith("K") || clean.startsWith("К") -> Rank.KING
-            clean.startsWith("A") || clean.startsWith("Т") -> Rank.ACE
+            clean.startsWith("J") -> Rank.JACK
+            clean.startsWith("Q") -> Rank.QUEEN
+            clean.startsWith("K") -> Rank.KING
+            clean.startsWith("A") -> Rank.ACE
             else -> null
         }
     }
