@@ -16,6 +16,7 @@ import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.IBinder
 import android.os.Looper
 import android.view.Gravity
 import android.view.View
@@ -216,11 +217,14 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner {
                         }
                         trumpText = "Atu: ${stateTracker.trumpSuit.symbol}"
                         unknownCount = stateTracker.unknownPool.size
-                        oppKnownText = if (stateTracker.knownOpponentCards.isEmpty()) "-"
-                        else stateTracker.knownOpponentCards.joinToString(" ") { it.label }
+                        oppKnownText = if (stateTracker.knownOpponentCards.isEmpty()) {
+                            "-"
+                        } else {
+                            stateTracker.knownOpponentCards.joinToString(" ") { card -> card.label }
+                        }
                         recommendationText = rec.bestMove?.toString()
                             ?: if (stateTracker.myHand.isEmpty()) "Caut cărțile..." else "Aștept rândul..."
-                        winProbText = "${rec.winProbability.roundToInt()}%${if (rec.isExactEndgame) " EXACT" else ""}"
+                        winProbText = "${rec.winProbability.roundToInt()}\%${if (rec.isExactEndgame) " EXACT" else ""}"
                     }
                 }
             }
@@ -423,33 +427,4 @@ class OverlayService : LifecycleService(), SavedStateRegistryOwner {
 
     private fun saveRois() {
         getSharedPreferences("durak_roi", Context.MODE_PRIVATE).edit().apply {
-            putFloat("t_l", trumpRoi.leftPct); putFloat("t_t", trumpRoi.topPct)
-            putFloat("t_r", trumpRoi.rightPct); putFloat("t_b", trumpRoi.bottomPct)
-            putFloat("tb_l", tableRoi.leftPct); putFloat("tb_t", tableRoi.topPct)
-            putFloat("tb_r", tableRoi.rightPct); putFloat("tb_b", tableRoi.bottomPct)
-            putFloat("h_l", handRoi.leftPct); putFloat("h_t", handRoi.topPct)
-            putFloat("h_r", handRoi.rightPct); putFloat("h_b", handRoi.bottomPct)
-            apply()
-        }
-    }
-
-    private fun loadSavedRois() {
-        val sp = getSharedPreferences("durak_roi", Context.MODE_PRIVATE)
-        if (sp.contains("t_l")) {
-            trumpRoi = RoiRect(sp.getFloat("t_l", 0.00f), sp.getFloat("t_t", 0.36f), sp.getFloat("t_r", 0.22f), sp.getFloat("t_b", 0.56f))
-            tableRoi = RoiRect(sp.getFloat("tb_l", 0.08f), sp.getFloat("tb_t", 0.20f), sp.getFloat("tb_r", 0.96f), sp.getFloat("tb_b", 0.60f))
-            handRoi = RoiRect(sp.getFloat("h_l", 0.00f), sp.getFloat("h_t", 0.70f), sp.getFloat("h_r", 1.00f), sp.getFloat("h_b", 0.92f))
-        }
-    }
-
-    override fun onDestroy() {
-        serviceScope.cancel()
-        virtualDisplay?.release()
-        imageReader?.close()
-        mediaProjection?.stop()
-        captureThread?.quitSafely()
-        hudView?.let { try { getActiveWindowManager().removeView(it) } catch (_: Exception) {} }
-        roiEditorView?.let { try { getActiveWindowManager().removeView(it) } catch (_: Exception) {} }
-        super.onDestroy()
-    }
-}
+            putFloat("t_l", trumpRoi.leftPct); putFloat
